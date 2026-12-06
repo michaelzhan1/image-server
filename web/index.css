@@ -1,0 +1,54 @@
+/* Reset box sizing */
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+/* Remove default spacing */
+body,
+h1, h2, h3, h4, h5, h6,
+p {
+    margin: 0;
+}
+
+/* Base document styles */
+html {
+    font-size: 16px;
+}
+
+body {
+    min-height: 100vh;
+    font-family: system-ui, sans-serif;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* Responsive media */
+img,
+picture,
+video,
+canvas,
+svg {
+    display: block;
+    max-width: 100%;
+}
+
+/* Inherit typography in form controls */
+input,
+button,
+textarea,
+select {
+    font: inherit;
+}
+
+/* Interactive elements */
+button {
+    cursor: pointer;
+}
+
+/* Prevent long text from overflowing */
+p,
+h1, h2, h3, h4, h5, h6 {
+    overflow-wrap: break-word;
+}

@@ -24,8 +24,12 @@ func New(port int) *Server {
 
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("GET /image", handler.GetImage(store))
-	mux.HandleFunc("PUT /image", handler.PutImage(store))
+	// apis
+	mux.HandleFunc("GET /api/image", handler.GetImage(store))
+	mux.HandleFunc("PUT /api/image", handler.PutImage(store))
+
+	// frontend
+	mux.Handle("GET /", http.FileServer(http.Dir("./web")))
 
 	addr := ":" + strconv.Itoa(port)
 
