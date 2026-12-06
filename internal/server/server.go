@@ -20,15 +20,17 @@ type Server struct {
 }
 
 func New(port int) *Server {
+	store := &handler.ImageStore{}
+
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("GET /text", handler.GetText)
-	mux.HandleFunc("PUT /text", handler.PutText)
+	mux.HandleFunc("GET /text", handler.GetImage(store))
+	mux.HandleFunc("PUT /text", handler.PutImage(store))
 
 	addr := ":" + strconv.Itoa(port)
 
 	return &Server{
-		Server: http.Server{
+		http.Server{
 			Addr:         addr,
 			Handler:      mux,
 			ReadTimeout:  10 * time.Second,

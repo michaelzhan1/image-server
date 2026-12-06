@@ -4,40 +4,54 @@ import (
 	"errors"
 	"io"
 	"net/http"
-	"sync"
+	"strconv"
 )
 
-var mu sync.Mutex
-var textContent = "Hello, world!"
-
-func GetText(w http.ResponseWriter, _ *http.Request) {
-	w.Header().Set("Content-Type", "text/plain")
-	w.WriteHeader(http.StatusOK)
-	w.Write([]byte(textContent))
-}
-
-func PutText(w http.ResponseWriter, r *http.Request) {
-	defer r.Body.Close()
-
-	// 1 MiB limit
-	const maxBytes = 1 << 20
-	r.Body = http.MaxBytesReader(w, r.Body, maxBytes)
-
-	// read body
-	body, err := io.ReadAll(r.Body)
-	if err != nil {
-		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
-			http.Error(w, "Request body too large", http.StatusRequestEntityTooLarge)
+func GetImage(store *ImageStore) http.HandlerFunc {
+	return func(w http.ResponseWriter, _ *http.Request) {
+		if store.IsEmpty() {
+			w.WriteHeader(http.StatusNoContent)
 			return
 		}
-		http.Error(w, "Failed to read request body", http.StatusBadRequest)
-		return
+
+		data, contentType := store.Get()
+		if data == nil {
+			http.Error(w, "No image found", http.StatusNotFound)
+			return
+		}
+
+		w.Header().Set("Content-Type", contentType)
+		w.Header().Set("Content-Length", strconv.Itoa(len(data)))
+		w.Write(data)
 	}
+}
 
-	// update text content
-	mu.Lock()
-	textContent = string(body)
-	mu.Unlock()
+func PutImage(store *ImageStore) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		// 5 MiB limit
+		const maxBytes = 5 << 20
+		r.Body = http.MaxBytesReader(w, r.Body, maxBytes)
 
-	w.WriteHeader(http.StatusOK)
+		data, err := io.ReadAll(r.Body)
+		if err != nil {
+			if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
+				http.Error(w, "Request body too large", http.StatusRequestEntityTooLarge)
+				return
+			}
+			http.Error(w, "Failed to read request body", http.StatusBadRequest)
+			return
+		}
+
+		err = store.Put(data)
+		if err != nil {
+			if errors.Is(err, ErrUnsupportedImageFormat) {
+				http.Error(w, "Unsupported image format", http.StatusUnsupportedMediaType)
+				return
+			}
+			http.Error(w, "Failed to store image", http.StatusInternalServerError)
+			return
+		}
+
+		w.WriteHeader(http.StatusNoContent)
+	}
 }
