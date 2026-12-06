@@ -24,8 +24,8 @@ func New(port int) *Server {
 
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("GET /text", handler.GetImage(store))
-	mux.HandleFunc("PUT /text", handler.PutImage(store))
+	mux.HandleFunc("GET /image", handler.GetImage(store))
+	mux.HandleFunc("PUT /image", handler.PutImage(store))
 
 	addr := ":" + strconv.Itoa(port)
 
@@ -56,6 +56,10 @@ func (srv *Server) Start() error {
 
 	select {
 	case err := <-errChan:
+		if errors.Is(err, http.ErrServerClosed) {
+			log.Println("Server closed")
+			return nil
+		}
 		return err
 	case <-ctx.Done():
 	}
