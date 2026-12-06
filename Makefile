@@ -1,5 +1,5 @@
 GO := go
-SRC := $(shell find . -name './backend/*.go' -type f)
+SRC := $(shell find . -name '*.go' -type f)
 
 BIN := bin/image-server
 
@@ -8,7 +8,7 @@ all: $(BIN)
 
 $(BIN): $(SRC)
 	mkdir -p bin
-	cd backend && go build -o ../bin/image-server ./cmd/main && cd ..
+	go build -o bin/image-server ./cmd/main
 
 .PHONY: run
 run: $(BIN)
