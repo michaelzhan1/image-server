@@ -2,9 +2,13 @@ package handler
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"image"
 	"sync"
+
+	_ "image/jpeg"
+	_ "image/png"
 )
 
 const (
@@ -33,11 +37,18 @@ func (s *ImageStore) Get() ([]byte, string) {
 func (s *ImageStore) Put(data []byte) error {
 	config, format, err := image.DecodeConfig(bytes.NewReader(data))
 	if err != nil {
+		if errors.Is(err, image.ErrFormat) {
+			return fmt.Errorf("%w: unsupported image format", ErrUnsupportedImageFormat)
+		}
 		return fmt.Errorf("%w: could not decode image", ErrInvalidImage)
 	}
 
 	if config.Width != ImgWidth || config.Height != ImgHeight {
 		return fmt.Errorf("%w: image must be %d x %d", ErrInvalidImage, ImgWidth, ImgHeight)
+	}
+
+	if _, _, err := image.Decode(bytes.NewReader(data)); err != nil {
+		return fmt.Errorf("%w: could not decode image", ErrInvalidImage)
 	}
 
 	contentType := "image/" + format

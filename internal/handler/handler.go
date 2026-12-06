@@ -9,11 +9,6 @@ import (
 
 func GetImage(store *ImageStore) http.HandlerFunc {
 	return func(w http.ResponseWriter, _ *http.Request) {
-		if store.IsEmpty() {
-			w.WriteHeader(http.StatusNoContent)
-			return
-		}
-
 		data, contentType := store.Get()
 		if data == nil {
 			http.Error(w, "No image found", http.StatusNotFound)
@@ -44,12 +39,17 @@ func PutImage(store *ImageStore) http.HandlerFunc {
 
 		err = store.Put(data)
 		if err != nil {
-			if errors.Is(err, ErrUnsupportedImageFormat) {
-				http.Error(w, "Unsupported image format", http.StatusUnsupportedMediaType)
+			switch {
+			case errors.Is(err, ErrInvalidImage):
+				http.Error(w, err.Error(), http.StatusBadRequest)
+				return
+			case errors.Is(err, ErrUnsupportedImageFormat):
+				http.Error(w, err.Error(), http.StatusUnsupportedMediaType)
+				return
+			default:
+				http.Error(w, "Failed to store image", http.StatusInternalServerError)
 				return
 			}
-			http.Error(w, "Failed to store image", http.StatusInternalServerError)
-			return
 		}
 
 		w.WriteHeader(http.StatusNoContent)
